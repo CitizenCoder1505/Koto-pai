@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Koto Pai – Tour Expense Splitter</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Koto Pai">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  a { color: var(--accent); text-decoration: none; }
+
+  /* Top bar */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: 760px; margin: 0 auto; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { font-weight: 800; font-size: 1.15rem; color: var(--text); }
+  .nav-links { display: flex; gap: 4px; }
+  .nav-links a {
+    padding: 6px 12px; border-radius: 8px; color: var(--muted); font-weight: 500;
+  }
+  .nav-links a.active, .nav-links a:hover { background: var(--accent-soft); color: var(--accent); }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  .view[hidden] { display: none; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  h2 { font-size: 1.05rem; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  input[type="text"], input[type="number"] {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    background: #fff;
+    color: var(--text);
+    min-width: 0;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  button, .btn {
+    display: inline-block;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    font-family: inherit;
+  }
+  button:hover, .btn:hover { filter: brightness(1.08); }
+  .btn.ghost, button.ghost {
+    background: #fff; color: var(--text); border: 1px solid var(--border); font-weight: 500;
+  }
+  button.icon {
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 10px;
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+  button.icon:hover { color: var(--red); background: var(--red-bg); filter: none; }
+
+  /* Home */
+  .hero { text-align: center; padding: 32px 8px 16px; }
+  .hero .emoji { font-size: 3rem; }
+  .hero h1 { font-size: 2.2rem; margin: 8px 0; }
+  .hero p { color: var(--muted); font-size: 1.05rem; max-width: 520px; margin: 0 auto 24px; line-height: 1.5; }
+  .hero .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 32px; }
+  .step { text-align: center; }
+  .step .num {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; margin-bottom: 8px;
+  }
+  .step h3 { margin: 0 0 4px; font-size: 1rem; }
+  .step p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; margin: 28px 0 10px; }
+  .section-head h2 { margin: 0; }
+
+  /* Trip list */
+  .add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .add-row input { flex: 1 1 160px; }
+  .trip-list { display: grid; gap: 10px; }
+  .trip-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 12px 14px 16px; cursor: pointer;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .trip-item:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(37,99,235,0.08); }
+  .trip-item .info { flex: 1; min-width: 0; }
+  .trip-item .title { font-weight: 600; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trip-item .meta { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+  .trip-item .money { text-align: right; white-space: nowrap; }
+  .trip-item .money .big { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .trip-item .money .small { color: var(--muted); font-size: 0.8rem; }
+
+  /* Trip detail */
+  .back { display: inline-block; margin-bottom: 12px; font-weight: 500; }
+  .trip-name {
+    width: 100%;
+    font-size: 1.4rem;
+    font-weight: 700;
+    border: none !important;
+    border-bottom: 1px dashed var(--border) !important;
+    border-radius: 0 !important;
+    padding: 4px 0 !important;
+    background: transparent !important;
+    outline: none !important;
+  }
+  .trip-name:focus { border-bottom-color: var(--accent) !important; }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .stat { text-align: center; }
+  .stat .label { color: var(--muted); font-size: 0.85rem; }
+  .stat .value { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    padding: 0 8px 8px;
+  }
+  td { padding: 6px 8px; border-top: 1px solid var(--border); vertical-align: middle; }
+  td.name input { width: 100%; border-color: transparent; background: transparent; font-weight: 500; }
+  td.name input:hover { border-color: var(--border); }
+  .paid-cell { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .total-btn {
+    background: transparent; color: var(--text); padding: 4px 8px; text-align: right;
+    display: flex; flex-direction: column; align-items: flex-end; font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .total-btn:hover { background: #f3f4f6; filter: none; }
+  .paid-count { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+  .add-btn {
+    padding: 6px 10px; font-size: 0.85rem; white-space: nowrap;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .add-btn:hover { background: var(--accent); color: #fff; filter: none; }
+
+  tr.panel-row td { border-top: none; padding-top: 0; }
+  .panel {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; margin-bottom: 6px;
+  }
+  .pay-form { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pay-form .pay-amt { flex: 0 1 140px; }
+  .pay-form .pay-note { flex: 1 1 160px; }
+  .entries { list-style: none; margin: 8px 0 0; padding: 0; }
+  .entries li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 2px; border-top: 1px solid var(--border); font-size: 0.9rem;
+  }
+  .entries li:first-child { border-top: none; }
+  .e-when { color: var(--muted); font-size: 0.8rem; white-space: nowrap; min-width: 110px; }
+  .e-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .e-amt { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .entries .icon { padding: 2px 8px; font-size: 0.9rem; }
+  .entries-empty { color: var(--muted); justify-content: center; }
+  td.balance { text-align: right; white-space: nowrap; }
+  .pill {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 110px;
+    text-align: right;
+  }
+  .pill.get { background: var(--green-bg); color: var(--green); }
+  .pill.owe { background: var(--red-bg); color: var(--red); }
+  .pill.even { background: #f3f4f6; color: var(--muted); }
+  .hint { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 0 8px; }
+
+  .settle ul { margin: 0; padding: 0; }
+  .settle li { padding: 6px 0; border-bottom: 1px solid var(--border); list-style: none; }
+  .settle li:last-child { border-bottom: none; }
+  .settle .amt { font-weight: 700; }
+  .arrow { color: var(--muted); margin: 0 6px; }
+  .footer { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Sharing */
+  .trip-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .trip-top .back { margin-bottom: 0; }
+  .share-btn { padding: 8px 14px; font-size: 0.95rem; }
+  .sub.small { font-size: 0.9rem; margin-bottom: 12px; }
+  .paste-card { margin-top: 24px; }
+  .paste-card h2 { margin-bottom: 4px; }
+  dialog {
+    border: none; border-radius: 14px; padding: 20px;
+    width: min(92vw, 460px); box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+  dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+  dialog h2 { margin-bottom: 4px; }
+  dialog input { width: 100%; font-size: 0.85rem; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px;
+    font-size: 0.95rem; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }
+  .import-head { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+  .import-meta { color: var(--muted); margin-bottom: 12px; }
+  .import-list { list-style: none; margin: 0 0 16px; padding: 0; }
+  .import-list li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); }
+  .import-list li:first-child { border-top: none; }
+  .import-note {
+    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; margin-bottom: 12px;
+  }
+  .import-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+  @media (max-width: 560px) {
+    .steps { grid-template-columns: 1fr; }
+    .summary { grid-template-columns: 1fr 1fr; }
+    .summary .stat:first-child { grid-column: span 2; }
+    .pill { min-width: 0; }
+    .paid-cell { flex-direction: column; align-items: flex-end; gap: 2px; }
+    th, td { padding-left: 4px; padding-right: 4px; }
+    .e-when { min-width: 0; }
+    .hero h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#/" class="brand">🧳 Koto Pai</a>
+    <div class="nav-links">
+      <a href="#/" data-nav="home">Home</a>
+      <a href="#/trips" data-nav="trips">My Trips</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section class="view" id="view-home" hidden>
+    <div class="hero">
+      <div class="emoji">🏝️</div>
+      <h1>Koto Pai?</h1>
+      <p>Split tour expenses with your friends. Add who paid how much, and see right away who owes money and who gets money back.</p>
+      <div class="actions">
+        <button type="button" id="homeNewTrip">+ Start a new trip</button>
+        <a class="btn ghost" href="#/trips">View my trips</a>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step card">
+        <div class="num">1</div>
+        <h3>Create a trip</h3>
+        <p>One trip for each tour: Cox's Bazar, Sylhet, Sajek…</p>
+      </div>
+      <div class="step card">
+        <div class="num">2</div>
+        <h3>Add members</h3>
+        <p>Enter each person and how much they spent.</p>
+      </div>
+      <div class="step card">
+        <div class="num">3</div>
+        <h3>Settle up</h3>
+        <p>See each person's balance and who should pay whom.</p>
+      </div>
+    </div>
+
+    <div id="recentBlock" hidden>
+      <div class="section-head">
+        <h2>Recent trips</h2>
+        <a href="#/trips">See all →</a>
+      </div>
+      <div class="trip-list" id="recentList"></div>
+    </div>
+  </section>
+
+  <!-- ============ TRIPS LIST ============ -->
+  <section class="view" id="view-trips" hidden>
+    <h1>My Trips</h1>
+    <p class="sub">Each trip keeps its own members and calculations.</p>
+
+    <div class="card">
+      <form id="newTripForm" class="add-row" autocomplete="off">
+        <input id="newTripName" type="text" placeholder="New trip name (e.g. Sajek Valley 2026)">
+        <button type="submit">+ Create trip</button>
+      </form>
+    </div>
+
+    <div class="trip-list" id="tripList"></div>
+    <div id="tripsEmpty" class="empty card">No trips yet. Create your first one above.</div>
+
+    <div class="card paste-card">
+      <h2>Got a shared trip link?</h2>
+      <p class="sub small">If tapping the link didn't open the trip here, paste it below.</p>
+      <form id="pasteForm" class="add-row" autocomplete="off">
+        <input id="pasteLink" type="text" placeholder="Paste the trip link here">
+        <button type="submit" class="ghost">Open</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ IMPORT A SHARED TRIP ============ -->
+  <section class="view" id="view-import" hidden>
+    <h1>Shared trip</h1>
+    <p class="sub">Someone shared this trip with you. Save it to see it in My Trips.</p>
+    <div class="card" id="importBody"><p class="empty">Opening…</p></div>
+  </section>
+
+  <!-- ============ TRIP DETAIL ============ -->
+  <section class="view" id="view-trip" hidden>
+    <div class="trip-top">
+      <a href="#/trips" class="back">← All trips</a>
+      <button type="button" id="shareTripBtn" class="share-btn">↗ Share trip</button>
+    </div>
+
+    <div class="card">
+      <input id="tripName" class="trip-name" type="text" placeholder="Trip name">
+    </div>
+
+    <div class="card">
+      <form id="addForm" class="add-row" autocomplete="off">
+        <input id="newName" type="text" placeholder="Member name" required>
+        <input id="newPaid" type="number" min="0" step="any" placeholder="First payment (৳, optional)">
+        <button type="submit">+ Add member</button>
+      </form>
+    </div>
+
+    <div class="card summary">
+      <div class="stat"><div class="label">Total spent</div><div class="value" id="total">৳0</div></div>
+      <div class="stat"><div class="label">Members</div><div class="value" id="count">0</div></div>
+      <div class="stat"><div class="label">Share per person</div><div class="value" id="avg">৳0</div></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th style="text-align:right">Contributed (৳)</th>
+            <th style="text-align:right">Gets / Owes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty">No members yet. Add the first one above.</div>
+    </div>
+
+    <div class="card settle" id="settleCard" hidden>
+      <h2>How to settle up</h2>
+      <ul id="settle"></ul>
+    </div>
+
+    <div class="footer">
+      <button class="ghost" id="deleteTripBtn" type="button">Delete this trip</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- Shown when the phone's share menu isn't available -->
+<dialog id="shareDialog">
+  <h2>Share this trip</h2>
+  <p class="sub small">Send this link to your friends. When they open it, the trip is saved in their Koto Pai.</p>
+  <input id="shareLink" type="text" readonly>
+  <div class="dialog-actions">
+    <button type="button" class="ghost" id="shareClose">Close</button>
+    <button type="button" id="shareCopy">Copy link</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+  /* ---------- Storage ---------- */
+  const STORE_KEY = "kotoPai.v2";
+  const OLD_KEY = "kotoPai.v1";
+  let state = load();
+  let currentTrip = null;
+
+  // Each member keeps a list of payments ("entries"); older saves stored one "paid" number.
+  function normalize(s) {
+    s.trips.forEach(t => t.members.forEach(m => {
+      if (!Array.isArray(m.entries)) {
+        const p = Number(m.paid) || 0;
+        m.entries = p > 0 ? [{ id: uid(), amt: p, note: "", time: t.created || Date.now() }] : [];
+      }
+      delete m.paid;
+    }));
+    return s;
+  }
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (s && Array.isArray(s.trips)) return normalize(s);
+    } catch (e) {}
+    const fresh = { trips: [] };
+    // Move data from the old single-trip version into the first trip.
+    try {
+      const old = JSON.parse(localStorage.getItem(OLD_KEY));
+      if (old && Array.isArray(old.members) && (old.members.length || old.trip)) {
+        fresh.trips.push({
+          id: uid(), name: old.trip || "My first trip",
+          created: Date.now(), updated: Date.now(), members: old.members
+        });
+      }
+    } catch (e) {}
+    normalize(fresh);
+    localStorage.setItem(STORE_KEY, JSON.stringify(fresh));
+    localStorage.removeItem(OLD_KEY);
+    return fresh;
+  }
+  function save() {
+    if (currentTrip) currentTrip.updated = Date.now();
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  }
+
+  /* ---------- Helpers ---------- */
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  const el = id => document.getElementById(id);
+  const fmt = n => "৳" + (Math.round(n * 100) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const fmtDate = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+  const paidOf = m => m.entries.reduce((s, e) => s + (Number(e.amt) || 0), 0);
+  const fmtTime = t => new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+  function tripTotals(trip) {
+    const total = trip.members.reduce((s, m) => s + paidOf(m), 0);
+    const avg = trip.members.length ? total / trip.members.length : 0;
+    return { total, avg };
+  }
+  function sortedTrips() {
+    return [...state.trips].sort((a, b) => (b.updated || b.created) - (a.updated || a.created));
+  }
+
+  function createTrip(name) {
+    const trip = {
+      id: uid(),
+      name: name || `Trip ${state.trips.length + 1}`,
+      created: Date.now(), updated: Date.now(),
+      members: []
+    };
+    state.trips.push(trip);
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    location.hash = "#/trip/" + trip.id;
+  }
+
+  /* ---------- Router ---------- */
+  function route() {
+    const hash = location.hash || "#/";
+    const tripMatch = hash.match(/^#\/trip\/([\w]+)/);
+    const importMatch = hash.match(/^#\/import\/(.+)$/);
+    let view = "home";
+    if (hash.startsWith("#/trips")) view = "trips";
+    else if (importMatch) view = "import";
+    else if (tripMatch) {
+      currentTrip = state.trips.find(t => t.id === tripMatch[1]) || null;
+      if (!currentTrip) { location.hash = "#/trips"; return; }
+      view = "trip";
+    }
+    if (view !== "trip") currentTrip = null;
+
+    document.querySelectorAll(".view").forEach(v => v.hidden = v.id !== "view-" + view);
+    document.querySelectorAll("[data-nav]").forEach(a => {
+      a.classList.toggle("active", a.dataset.nav === view || (view === "trip" && a.dataset.nav === "trips"));
+    });
+    window.scrollTo(0, 0);
+
+    if (view === "home") renderHome();
+    if (view === "trips") renderTrips();
+    if (view === "trip") renderTrip();
+    if (view === "import") renderImport(importMatch[1]);
+    document.title = (view === "trip" ? (currentTrip.name || "Trip") + " – " : "") + "Koto Pai";
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ---------- Trip cards (used on Home and My Trips) ---------- */
+  function tripCard(trip, withDelete) {
+    const { total, avg } = tripTotals(trip);
+    const div = document.createElement("div");
+    div.className = "trip-item";
+    div.innerHTML = `
+      <div class="info">
+        <div class="title"></div>
+        <div class="meta"></div>
+      </div>
+      <div class="money">
+        <div class="big"></div>
+        <div class="small"></div>
+      </div>`;
+    div.querySelector(".title").textContent = trip.name || "Untitled trip";
+    const n = trip.members.length;
+    div.querySelector(".meta").textContent = `${n} member${n === 1 ? "" : "s"} · ${fmtDate(trip.created)}`;
+    div.querySelector(".big").textContent = fmt(total);
+    div.querySelector(".small").textContent = n ? `${fmt(avg)} each` : "no members";
+    div.addEventListener("click", () => location.hash = "#/trip/" + trip.id);
+
+    if (withDelete) {
+      const del = document.createElement("button");
+      del.className = "icon"; del.type = "button";
+      del.title = "Delete trip"; del.setAttribute("aria-label", "Delete trip");
+      del.textContent = "✕";
+      del.addEventListener("click", e => {
+        e.stopPropagation();
+        if (confirm(`Delete "${trip.name || "this trip"}" and all its members?`)) {
+          state.trips = state.trips.filter(t => t.id !== trip.id);
+          save(); renderTrips();
+        }
+      });
+      div.appendChild(del);
+    }
+    return div;
+  }
+
+  /* ---------- Home ---------- */
+  function renderHome() {
+    const list = el("recentList");
+    list.innerHTML = "";
+    sortedTrips().slice(0, 3).forEach(t => list.appendChild(tripCard(t, false)));
+    el("recentBlock").hidden = state.trips.length === 0;
+  }
+  el("homeNewTrip").addEventListener("click", () => {
+    const name = prompt("Trip name?", "");
+    if (name === null) return;
+    createTrip(name.trim());
+  });
+
+  /* ---------- My Trips ---------- */
+  function renderTrips() {
+    const list = el("tripList");
+    list.innerHTML = "";
+    sortedTrips().forEach(t => list.appendChild(tripCard(t, true)));
+    el("tripsEmpty").hidden = state.trips.length > 0;
+  }
+  el("newTripForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = el("newTripName").value.trim();
+    el("newTripName").value = "";
+    createTrip(name);
+  });
+
+  /* ---------- Trip detail ---------- */
+  function renderTrip() {
+    el("tripName").value = currentTrip.name || "";
+    renderRows();
+    updateNumbers();
+  }
+
+  el("tripName").addEventListener("input", e => {
+    if (!currentTrip) return;
+    currentTrip.name = e.target.value;
+    document.title = (currentTrip.name || "Trip") + " – Koto Pai";
+    save();
+  });
+
+  // Which members have their payment panel open (kept across re-renders).
+  const openPanels = new Set();
+
+  // Each member = a main row + a hidden panel row for adding payments and seeing the history.
+  function renderRows(focusId) {
+    const tbody = el("rows");
+    tbody.innerHTML = "";
+    currentTrip.members.forEach(m => {
+      const tr = document.createElement("tr");
+      tr.dataset.id = m.id;
+      tr.innerHTML = `
+        <td class="name"><input type="text" aria-label="Name"></td>
+        <td class="paid">
+          <div class="paid-cell">
+            <button type="button" class="total-btn" title="Show payments">
+              <span class="paid-total"></span><span class="paid-count"></span>
+            </button>
+            <button type="button" class="add-btn">+ Add</button>
+          </div>
+        </td>
+        <td class="balance"><span class="pill"></span><div class="hint"></div></td>
+        <td><button class="icon remove-member" type="button" title="Remove member" aria-label="Remove">✕</button></td>`;
+
+      const nameIn = tr.querySelector(".name input");
+      nameIn.value = m.name;
+      nameIn.addEventListener("input", () => { m.name = nameIn.value; save(); updateNumbers(); });
+
+      const n = m.entries.length;
+      tr.querySelector(".paid-total").textContent = fmt(paidOf(m));
+      tr.querySelector(".paid-count").textContent = n ? `${n} payment${n === 1 ? "" : "s"} ▾` : "no payments";
+
+      const toggle = () => {
+        openPanels.has(m.id) ? openPanels.delete(m.id) : openPanels.add(m.id);
+        renderRows(openPanels.has(m.id) ? m.id : null);
+        updateNumbers();
+      };
+      tr.querySelector(".total-btn").addEventListener("click", toggle);
+      tr.querySelector(".add-btn").addEventListener("click", () => {
+        openPanels.add(m.id);
+        renderRows(m.id); updateNumbers();
+      });
+      tr.querySelector(".remove-member").addEventListener("click", () => {
+        if (confirm(`Remove ${m.name || "this member"} and all their payments?`)) {
+          currentTrip.members = currentTrip.members.filter(x => x.id !== m.id);
+          openPanels.delete(m.id);
+          save(); renderRows(); updateNumbers();
+        }
+      });
+      tbody.appendChild(tr);
+
+      if (openPanels.has(m.id)) tbody.appendChild(paymentPanel(m, focusId === m.id));
+    });
+    el("empty").hidden = currentTrip.members.length > 0;
+  }
+
+  function paymentPanel(m, focus) {
+    const tr = document.createElement("tr");
+    tr.className = "panel-row";
+    tr.innerHTML = `
+      <td colspan="4">
+        <div class="panel">
+          <form class="pay-form" autocomplete="off">
+            <input type="number" min="0" step="any" class="pay-amt" placeholder="Amount (৳)" required>
+            <input type="text" class="pay-note" placeholder="What for? (optional, e.g. bus, lunch)">
+            <button type="submit">Add</button>
+          </form>
+          <ul class="entries"></ul>
+        </div>
+      </td>`;
+    const amtIn = tr.querySelector(".pay-amt");
+    const noteIn = tr.querySelector(".pay-note");
+    amtIn.setAttribute("aria-label", `Amount ${m.name} paid`);
+
+    tr.querySelector(".pay-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const amt = Number(amtIn.value);
+      if (!(amt > 0)) { amtIn.focus(); return; }
+      m.entries.push({ id: uid(), amt, note: noteIn.value.trim(), time: Date.now() });
+      save(); renderRows(m.id); updateNumbers();
+    });
+
+    const ul = tr.querySelector(".entries");
+    if (!m.entries.length) {
+      ul.innerHTML = `<li class="entries-empty">No payments yet.</li>`;
+    }
+    // Newest first
+    [...m.entries].reverse().forEach(en => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span class="e-when"></span>
+        <span class="e-note"></span>
+        <span class="e-amt"></span>
+        <button class="icon" type="button" title="Delete payment" aria-label="Delete payment">✕</button>`;
+      li.querySelector(".e-when").textContent = fmtTime(en.time);
+      li.querySelector(".e-note").textContent = en.note || "—";
+      li.querySelector(".e-amt").textContent = fmt(en.amt);
+      li.querySelector("button").addEventListener("click", () => {
+        if (confirm(`Delete this ${fmt(en.amt)} payment${en.note ? ` (${en.note})` : ""}?`)) {
+          m.entries = m.entries.filter(x => x.id !== en.id);
+          save(); renderRows(); updateNumbers();
+        }
+      });
+      ul.appendChild(li);
+    });
+
+    if (focus) setTimeout(() => amtIn.focus(), 0);
+    return tr;
+  }
+
+  function updateNumbers() {
+    const { total, avg } = tripTotals(currentTrip);
+    el("total").textContent = fmt(total);
+    el("count").textContent = currentTrip.members.length;
+    el("avg").textContent = fmt(avg);
+
+    currentTrip.members.forEach(m => {
+      const tr = el("rows").querySelector(`tr[data-id="${m.id}"]`);
+      if (!tr) return;
+      const bal = paidOf(m) - avg;
+      const pill = tr.querySelector(".pill");
+      const hint = tr.querySelector(".hint");
+      if (Math.abs(bal) < 0.005) {
+        pill.className = "pill even"; pill.textContent = fmt(0); hint.textContent = "all square";
+      } else if (bal > 0) {
+        pill.className = "pill get"; pill.textContent = "+" + fmt(bal); hint.textContent = "gets back";
+      } else {
+        pill.className = "pill owe"; pill.textContent = "−" + fmt(-bal); hint.textContent = "owes";
+      }
+    });
+    renderSettle(avg);
+  }
+
+  // Greedy settle-up: match the biggest debtor with the biggest creditor until everyone is square.
+  function renderSettle(avg) {
+    const list = el("settle");
+    list.innerHTML = "";
+    const debtors = [], creditors = [];
+    currentTrip.members.forEach(m => {
+      const bal = Math.round((paidOf(m) - avg) * 100) / 100;
+      const name = m.name || "Unnamed";
+      if (bal < -0.009) debtors.push({ name, amt: -bal });
+      else if (bal > 0.009) creditors.push({ name, amt: bal });
+    });
+    debtors.sort((a, b) => b.amt - a.amt);
+    creditors.sort((a, b) => b.amt - a.amt);
+
+    let i = 0, j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const pay = Math.min(debtors[i].amt, creditors[j].amt);
+      const li = document.createElement("li");
+      li.innerHTML = `<strong></strong> <span class="arrow">pays →</span> <strong></strong> <span class="amt"></span>`;
+      const [from, to] = li.querySelectorAll("strong");
+      from.textContent = debtors[i].name;
+      to.textContent = creditors[j].name;
+      li.querySelector(".amt").textContent = fmt(pay);
+      list.appendChild(li);
+      debtors[i].amt -= pay; creditors[j].amt -= pay;
+      if (debtors[i].amt < 0.01) i++;
+      if (creditors[j].amt < 0.01) j++;
+    }
+    el("settleCard").hidden = list.children.length === 0;
+  }
+
+  el("addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = el("newName").value.trim();
+    if (!name || !currentTrip) return;
+    const paid = Math.max(0, Number(el("newPaid").value) || 0);
+    currentTrip.members.push({
+      id: uid(), name,
+      entries: paid > 0 ? [{ id: uid(), amt: paid, note: "", time: Date.now() }] : []
+    });
+    save(); renderRows(); updateNumbers();
+    el("newName").value = ""; el("newPaid").value = "";
+    el("newName").focus();
+  });
+
+  el("deleteTripBtn").addEventListener("click", () => {
+    if (!currentTrip) return;
+    if (confirm(`Delete "${currentTrip.name || "this trip"}" and all its members?`)) {
+      state.trips = state.trips.filter(t => t.id !== currentTrip.id);
+      currentTrip = null;
+      save();
+      location.hash = "#/trips";
+    }
+  });
+
+  /* ---------- Sharing a trip by link ----------
+     The whole trip is packed into the part of the link after "#", which browsers never
+     send to the website, so the trip details are not stored on any server. */
+
+  function bytesToB64url(bytes) {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlToBytes(s) {
+    const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(bin, c => c.charCodeAt(0));
+  }
+  async function pipeThrough(bytes, stream) {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  }
+
+  // Short keys keep the link small: i=id, n=name, c=created, m=members [id, name, [[id, amount, note, time]]]
+  async function encodeTrip(trip) {
+    const packed = {
+      v: 1, i: trip.id, n: trip.name, c: trip.created,
+      m: trip.members.map(m => [m.id, m.name, m.entries.map(e => [e.id, e.amt, e.note || "", e.time])])
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(packed));
+    if ("CompressionStream" in window) {
+      try { return "z" + bytesToB64url(await pipeThrough(bytes, new CompressionStream("deflate-raw"))); } catch (e) {}
+    }
+    return "j" + bytesToB64url(bytes);
+  }
+
+  async function decodeTrip(code) {
+    const kind = code[0];
+    let bytes = b64urlToBytes(code.slice(1));
+    if (kind === "z") bytes = await pipeThrough(bytes, new DecompressionStream("deflate-raw"));
+    else if (kind !== "j") throw new Error("unknown format");
+    const p = JSON.parse(new TextDecoder().decode(bytes));
+    if (!p || p.v !== 1 || typeof p.i !== "string" || !Array.isArray(p.m)) throw new Error("bad data");
+    return {
+      id: p.i.replace(/\W/g, "") || uid(),
+      name: String(p.n || "Shared trip"),
+      created: Number(p.c) || Date.now(),
+      members: p.m.map(([id, name, entries]) => ({
+        id: String(id).replace(/\W/g, "") || uid(),
+        name: String(name || ""),
+        entries: (Array.isArray(entries) ? entries : []).map(([eid, amt, note, time]) => ({
+          id: String(eid).replace(/\W/g, "") || uid(),
+          amt: Math.max(0, Number(amt) || 0),
+          note: String(note || ""),
+          time: Number(time) || Date.now()
+        }))
+      }))
+    };
+  }
+
+  function showToast(msg) {
+    const t = el("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => t.hidden = true, 2500);
+  }
+
+  el("shareTripBtn").addEventListener("click", async () => {
+    if (!currentTrip) return;
+    if (!location.protocol.startsWith("http")) {
+      alert("Sharing works from the online version of Koto Pai (your Netlify link), not from the file on your computer.");
+      return;
+    }
+    const url = location.origin + location.pathname + "#/import/" + await encodeTrip(currentTrip);
+    const { total } = tripTotals(currentTrip);
+    const n = currentTrip.members.length;
+    const text = `${currentTrip.name || "Our trip"}: ${n} member${n === 1 ? "" : "s"}, total ${fmt(total)}. Open this link to see who owes whom in Koto Pai:`;
+
+    if (navigator.share) {
+      try { await navigator.share({ title: currentTrip.name || "Koto Pai trip", text, url }); return; }
+      catch (e) { if (e.name === "AbortError") return; }
+    }
+    el("shareLink").value = url;
+    el("shareDialog").showModal();
+    el("shareLink").select();
+  });
+
+  el("shareCopy").addEventListener("click", async () => {
+    const input = el("shareLink");
+    try { await navigator.clipboard.writeText(input.value); }
+    catch (e) { input.select(); document.execCommand("copy"); }
+    el("shareDialog").close();
+    showToast("Link copied. Paste it in WhatsApp or Messenger.");
+  });
+  el("shareClose").addEventListener("click", () => el("shareDialog").close());
+
+  async function renderImport(code) {
+    const body = el("importBody");
+    body.innerHTML = `<p class="empty">Opening…</p>`;
+    let trip;
+    try { trip = await decodeTrip(code); }
+    catch (e) {
+      body.innerHTML = `<p class="empty">This share link is broken or incomplete. Ask your friend to share it again.</p>
+        <div class="import-actions"><a class="btn ghost" href="#/trips">Go to My Trips</a></div>`;
+      return;
+    }
+    if (!location.hash.startsWith("#/import/")) return; // user navigated away meanwhile
+
+    const { total, avg } = tripTotals(trip);
+    const existing = state.trips.find(t => t.id === trip.id);
+    body.innerHTML = `
+      <div class="import-head"></div>
+      <div class="import-meta"></div>
+      <ul class="import-list"></ul>
+      ${existing ? `<div class="import-note">You already have this trip. Saving will replace your copy with this shared version.</div>` : ""}
+      <div class="import-actions">
+        <a class="btn ghost" href="#/trips">Cancel</a>
+        <button type="button" id="importSave">${existing ? "Update my copy" : "Save to my trips"}</button>
+      </div>`;
+    body.querySelector(".import-head").textContent = trip.name;
+    const n = trip.members.length;
+    body.querySelector(".import-meta").textContent =
+      `${n} member${n === 1 ? "" : "s"} · total ${fmt(total)} · ${fmt(avg)} each`;
+    const ul = body.querySelector(".import-list");
+    trip.members.forEach(m => {
+      const li = document.createElement("li");
+      const bal = paidOf(m) - avg;
+      li.innerHTML = `<span></span><span></span>`;
+      li.children[0].textContent = m.name || "Unnamed";
+      li.children[1].textContent = `paid ${fmt(paidOf(m))}` +
+        (Math.abs(bal) < 0.005 ? "" : bal > 0 ? ` · gets ${fmt(bal)}` : ` · owes ${fmt(-bal)}`);
+      ul.appendChild(li);
+    });
+
+    el("importSave").addEventListener("click", () => {
+      const now = Date.now();
+      if (existing) {
+        existing.name = trip.name;
+        existing.members = trip.members;
+        existing.updated = now;
+      } else {
+        state.trips.push({ ...trip, updated: now });
+      }
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      location.replace("#/trip/" + trip.id); // replace, so Back doesn't reopen the import screen
+      showToast(existing ? "Trip updated." : "Trip saved to My Trips.");
+    });
+  }
+
+  el("pasteForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const text = el("pasteLink").value.trim();
+    const m = text.match(/#\/import\/([A-Za-z0-9_-]+)/);
+    if (!m) { alert("That doesn't look like a Koto Pai trip link."); return; }
+    el("pasteLink").value = "";
+    location.hash = "#/import/" + m[1];
+  });
+
+  route();
+
+  // Lets the app install on phones/PCs and open offline (only works when served over http/https).
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js");
+  }
+</script>
+</body>
+</html>
