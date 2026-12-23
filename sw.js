@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app so it opens without internet.
 // Bump the version whenever you change any file, so phones pick up the update.
-const CACHE = "koto-pai-v3";
+const CACHE = "koto-pai-v4";
 const FILES = [
   "./",
   "./index.html",

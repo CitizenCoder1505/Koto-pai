@@ -12,20 +12,68 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Koto Pai">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+  // Apply the saved theme before the page draws, so it never flashes the wrong colours.
+  (function () {
+    var pref = localStorage.getItem("kotoPai.theme") || "auto";
+    var dark = pref === "dark" || (pref === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  })();
+</script>
 <style>
   :root {
+    color-scheme: light;
     --bg: #f5f7fb;
     --card: #ffffff;
     --text: #1f2937;
     --muted: #6b7280;
     --border: #e5e7eb;
-    --accent: #2563eb;
+    --accent: #2563eb;        /* links, highlights, focus */
+    --primary: #2563eb;       /* filled buttons */
+    --on-primary: #ffffff;
     --accent-soft: #dbeafe;
     --green: #15803d;
     --green-bg: #dcfce7;
     --red: #b91c1c;
     --red-bg: #fee2e2;
+    --input-bg: #ffffff;
+    --nav-bg: rgba(255, 255, 255, 0.92);
+    --hover: #f3f4f6;
+    --panel: #f8fafc;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn-text: #92400e;
+    --toast-bg: #111827;
+    --toast-text: #ffffff;
+    --shadow: rgba(15, 23, 42, 0.08);
   }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b1220;
+    --card: #131c2e;
+    --text: #e5e7eb;
+    --muted: #9aa4b5;
+    --border: #253049;
+    --accent: #7cb3ff;
+    --primary: #2f6fed;
+    --on-primary: #ffffff;
+    --accent-soft: #1b2d4d;
+    --green: #5ee08f;
+    --green-bg: #12301f;
+    --red: #ff8a8a;
+    --red-bg: #3a1619;
+    --input-bg: #0e1626;
+    --nav-bg: rgba(15, 22, 38, 0.92);
+    --hover: #1d283d;
+    --panel: #0f1828;
+    --warn-bg: #2a2310;
+    --warn-border: #5a4818;
+    --warn-text: #fcd34d;
+    --toast-bg: #e5e7eb;
+    --toast-text: #111827;
+    --shadow: rgba(0, 0, 0, 0.35);
+  }
+  body { transition: background-color .2s, color .2s; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -38,7 +86,7 @@
   /* Top bar */
   .nav {
     position: sticky; top: 0; z-index: 10;
-    background: rgba(255,255,255,0.92);
+    background: var(--nav-bg);
     backdrop-filter: blur(6px);
     border-bottom: 1px solid var(--border);
   }
@@ -52,6 +100,14 @@
     padding: 6px 12px; border-radius: 8px; color: var(--muted); font-weight: 500;
   }
   .nav-links a.active, .nav-links a:hover { background: var(--accent-soft); color: var(--accent); }
+  .nav-links { align-items: center; }
+  .theme-btn {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 9px; font-size: 1rem; line-height: 1; margin-left: 4px;
+    font-weight: 500;
+  }
+  .theme-btn:hover { background: var(--hover); filter: none; }
 
   .wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
   .view[hidden] { display: none; }
@@ -71,7 +127,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     font-size: 1rem;
-    background: #fff;
+    background: var(--input-bg);
     color: var(--text);
     min-width: 0;
   }
@@ -83,14 +139,14 @@
     border-radius: 8px;
     font-size: 1rem;
     cursor: pointer;
-    background: var(--accent);
-    color: #fff;
+    background: var(--primary);
+    color: var(--on-primary);
     font-weight: 600;
     font-family: inherit;
   }
   button:hover, .btn:hover { filter: brightness(1.08); }
   .btn.ghost, button.ghost {
-    background: #fff; color: var(--text); border: 1px solid var(--border); font-weight: 500;
+    background: var(--card); color: var(--text); border: 1px solid var(--border); font-weight: 500;
   }
   button.icon {
     background: transparent;
@@ -130,7 +186,7 @@
     padding: 14px 12px 14px 16px; cursor: pointer;
     transition: border-color .15s, box-shadow .15s;
   }
-  .trip-item:hover { border-color: var(--accent); box-shadow: 0 2px 8px rgba(37,99,235,0.08); }
+  .trip-item:hover { border-color: var(--accent); box-shadow: 0 2px 8px var(--shadow); }
   .trip-item .info { flex: 1; min-width: 0; }
   .trip-item .title { font-weight: 600; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trip-item .meta { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
@@ -175,17 +231,17 @@
     display: flex; flex-direction: column; align-items: flex-end; font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  .total-btn:hover { background: #f3f4f6; filter: none; }
+  .total-btn:hover { background: var(--hover); filter: none; }
   .paid-count { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
   .add-btn {
     padding: 6px 10px; font-size: 0.85rem; white-space: nowrap;
     background: var(--accent-soft); color: var(--accent);
   }
-  .add-btn:hover { background: var(--accent); color: #fff; filter: none; }
+  .add-btn:hover { background: var(--primary); color: var(--on-primary); filter: none; }
 
   tr.panel-row td { border-top: none; padding-top: 0; }
   .panel {
-    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     padding: 10px; margin-bottom: 6px;
   }
   .pay-form { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -214,7 +270,7 @@
   }
   .pill.get { background: var(--green-bg); color: var(--green); }
   .pill.owe { background: var(--red-bg); color: var(--red); }
-  .pill.even { background: #f3f4f6; color: var(--muted); }
+  .pill.even { background: var(--hover); color: var(--muted); }
   .hint { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
   .empty { text-align: center; color: var(--muted); padding: 24px 0 8px; }
 
@@ -234,7 +290,8 @@
   .paste-card h2 { margin-bottom: 4px; }
   dialog {
     border: none; border-radius: 14px; padding: 20px;
-    width: min(92vw, 460px); box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    width: min(92vw, 460px); box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    background: var(--card); color: var(--text);
   }
   dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
   dialog h2 { margin-bottom: 4px; }
@@ -242,7 +299,7 @@
   .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
   .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-    background: #111827; color: #fff; padding: 10px 16px; border-radius: 10px;
+    background: var(--toast-bg); color: var(--toast-text); padding: 10px 16px; border-radius: 10px;
     font-size: 0.95rem; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
   }
   .import-head { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
@@ -251,7 +308,7 @@
   .import-list li { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--border); }
   .import-list li:first-child { border-top: none; }
   .import-note {
-    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text);
     border-radius: 8px; padding: 10px 12px; font-size: 0.9rem; margin-bottom: 12px;
   }
   .import-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
@@ -276,6 +333,7 @@
     <div class="nav-links">
       <a href="#/" data-nav="home">Home</a>
       <a href="#/trips" data-nav="trips">My Trips</a>
+      <button type="button" id="themeBtn" class="theme-btn" aria-label="Change theme"></button>
     </div>
   </div>
 </nav>
@@ -939,6 +997,35 @@
     el("pasteLink").value = "";
     location.hash = "#/import/" + m[1];
   });
+
+  /* ---------- Theme: Auto (follows the phone) → Light → Dark ---------- */
+  const THEME_KEY = "kotoPai.theme";
+  const THEMES = {
+    auto:  { icon: "🌓", label: "Auto (follows your phone)" },
+    light: { icon: "☀️", label: "Light" },
+    dark:  { icon: "🌙", label: "Dark" }
+  };
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+
+  function applyTheme() {
+    const pref = localStorage.getItem(THEME_KEY) || "auto";
+    const dark = pref === "dark" || (pref === "auto" && darkQuery.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#131c2e" : "#2563eb";
+    const btn = el("themeBtn");
+    btn.textContent = THEMES[pref].icon;
+    btn.title = "Theme: " + THEMES[pref].label;
+  }
+  el("themeBtn").addEventListener("click", () => {
+    const order = ["auto", "light", "dark"];
+    const pref = localStorage.getItem(THEME_KEY) || "auto";
+    const next = order[(order.indexOf(pref) + 1) % order.length];
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme();
+    showToast("Theme: " + THEMES[next].label);
+  });
+  darkQuery.addEventListener("change", applyTheme);
+  applyTheme();
 
   route();
 
