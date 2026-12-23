@@ -18,5 +18,7 @@ Data is stored in the browser (`localStorage`) on each device.
 
 ## Updating
 
-Bump `CACHE` in `sw.js` (e.g. `koto-pai-v3` → `koto-pai-v4`) whenever you change a file,
-so installed apps pick up the new version.
+Whenever any file changes, bump the version to the same value in three places:
+`CACHE` in `sw.js`, `version.json`, and `APP_VERSION` in `index.html`.
+Open apps then show an "Update available" bar,
+and users tap **Update now**. No reinstall needed.

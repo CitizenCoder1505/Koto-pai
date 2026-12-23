@@ -1,6 +1,8 @@
 // Offline support: keeps a copy of the app so it opens without internet.
-// Bump the version whenever you change any file, so phones pick up the update.
-const CACHE = "koto-pai-v4";
+// Whenever any file changes, bump the version in THREE places to the same value:
+//   sw.js (CACHE), version.json, and APP_VERSION in index.html.
+// Open apps then show an "Update available" bar.
+const CACHE = "koto-pai-v5";
 const FILES = [
   "./",
   "./index.html",
@@ -26,6 +28,8 @@ self.addEventListener("activate", e => {
 // Network first (so updates show up when online), cached copy when offline.
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // Always ask the server for the latest version number; never answer it from the offline copy.
+  if (new URL(e.request.url).pathname.endsWith("/version.json")) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {

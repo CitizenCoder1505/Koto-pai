@@ -313,6 +313,25 @@
   }
   .import-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
+  /* Updates */
+  .app-version { text-align: center; color: var(--muted); font-size: 0.85rem; margin-top: 32px; }
+  .link-btn {
+    background: none; color: var(--accent); padding: 0; font-size: inherit; font-weight: 600;
+  }
+  .link-btn:hover { filter: none; text-decoration: underline; }
+  .link-btn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+  .update-bar {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 60;
+    width: min(94vw, 520px);
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--accent); border-radius: 12px;
+    padding: 10px 10px 10px 14px; box-shadow: 0 8px 28px var(--shadow);
+  }
+  .update-bar[hidden] { display: none; }
+  .update-bar span { flex: 1; font-size: 0.95rem; }
+  .update-bar button:not(.icon) { padding: 8px 12px; font-size: 0.9rem; white-space: nowrap; }
+
   @media (max-width: 560px) {
     .steps { grid-template-columns: 1fr; }
     .summary { grid-template-columns: 1fr 1fr; }
@@ -376,6 +395,11 @@
         <a href="#/trips">See all →</a>
       </div>
       <div class="trip-list" id="recentList"></div>
+    </div>
+
+    <div class="app-version">
+      Koto Pai <span id="versionLabel"></span> ·
+      <button type="button" class="link-btn" id="checkUpdateBtn">Check for updates</button>
     </div>
   </section>
 
@@ -476,9 +500,16 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<div id="updateBar" class="update-bar" hidden role="status">
+  <span>✨ A new version of Koto Pai is ready.</span>
+  <button type="button" id="updateNowBtn">Update now</button>
+  <button type="button" class="icon" id="updateLaterBtn" aria-label="Later" title="Later">✕</button>
+</div>
+
 <script>
   /* ---------- Storage ---------- */
   const STORE_KEY = "kotoPai.v2";
+  const ONLINE_URL = "https://koto-pai.netlify.app/";
   const OLD_KEY = "kotoPai.v1";
   let state = load();
   let currentTrip = null;
@@ -909,11 +940,9 @@
 
   el("shareTripBtn").addEventListener("click", async () => {
     if (!currentTrip) return;
-    if (!location.protocol.startsWith("http")) {
-      alert("Sharing works from the online version of Koto Pai (your Netlify link), not from the file on your computer.");
-      return;
-    }
-    const url = location.origin + location.pathname + "#/import/" + await encodeTrip(currentTrip);
+    // From the copy on a computer, the link points to the online app, so trips can be moved there.
+    const base = location.protocol.startsWith("http") ? location.origin + location.pathname : ONLINE_URL;
+    const url = base + "#/import/" + await encodeTrip(currentTrip);
     const { total } = tripTotals(currentTrip);
     const n = currentTrip.members.length;
     const text = `${currentTrip.name || "Our trip"}: ${n} member${n === 1 ? "" : "s"}, total ${fmt(total)}. Open this link to see who owes whom in Koto Pai:`;
@@ -1033,6 +1062,59 @@
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("sw.js");
   }
+
+  /* ---------- Updates ----------
+     The app compares its own version with version.json on the website. When they differ,
+     it shows the "Update available" bar; "Update now" reloads into the new version.
+     Keep APP_VERSION the same as version.json and CACHE in sw.js. */
+  const APP_VERSION = "koto-pai-v5";
+  const isOnline = () => location.protocol.startsWith("http");
+  el("versionLabel").textContent = APP_VERSION.replace("koto-pai-", "");
+
+  let updateDismissed = false;
+  async function checkForUpdate(manual) {
+    if (!isOnline()) {
+      if (manual) alert("This is the copy on your computer. Open https://koto-pai.netlify.app/ for the online app, which updates itself.");
+      return;
+    }
+    const btn = el("checkUpdateBtn");
+    if (manual) { btn.disabled = true; btn.textContent = "Checking…"; }
+    try {
+      const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      const { version } = await res.json();
+      if (version && version !== APP_VERSION) {
+        if (manual || !updateDismissed) el("updateBar").hidden = false;
+      } else if (manual) {
+        showToast("You're on the latest version.");
+      }
+    } catch (e) {
+      if (manual) showToast("Couldn't check. Are you online?");
+    } finally {
+      if (manual) { btn.disabled = false; btn.textContent = "Check for updates"; }
+    }
+  }
+
+  el("updateNowBtn").addEventListener("click", async () => {
+    el("updateNowBtn").disabled = true;
+    el("updateNowBtn").textContent = "Updating…";
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await reg?.update();
+    } catch (e) {}
+    location.reload();
+  });
+  el("updateLaterBtn").addEventListener("click", () => {
+    updateDismissed = true;
+    el("updateBar").hidden = true;
+  });
+  el("checkUpdateBtn").addEventListener("click", () => checkForUpdate(true));
+
+  // Check shortly after opening, whenever the app comes back to the screen, and every 30 minutes.
+  setTimeout(() => checkForUpdate(false), 3000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkForUpdate(false);
+  });
+  setInterval(() => checkForUpdate(false), 30 * 60 * 1000);
 </script>
 </body>
 </html>
