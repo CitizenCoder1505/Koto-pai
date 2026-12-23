@@ -2,7 +2,7 @@
 // Whenever any file changes, bump the version in THREE places to the same value:
 //   sw.js (CACHE), version.json, and APP_VERSION in index.html.
 // Open apps then show an "Update available" bar.
-const CACHE = "koto-pai-v8";
+const CACHE = "koto-pai-v9";
 const FILES = [
   "./",
   "./index.html",

@@ -391,13 +391,13 @@
 
   /* Settle up */
   #settle li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .paid-btn { padding: 6px 10px; font-size: 0.85rem; background: var(--green-bg); color: var(--green); white-space: nowrap; }
-  .paid-btn:hover { filter: brightness(0.97); }
+  .status-btn { padding: 6px 10px; font-size: 0.85rem; white-space: nowrap; min-width: 92px; }
+  .status-btn.unpaid { background: var(--red-bg); color: var(--red); }
+  .status-btn.paid { background: var(--green-bg); color: var(--green); }
+  .status-btn:hover { filter: brightness(0.96); }
+  #settle li.is-paid .s-line { color: var(--muted); }
+  .s-when { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
   .all-settled { margin: 4px 0 0; font-weight: 600; }
-  .mini-h { font-size: 0.85rem; color: var(--muted); margin: 16px 0 4px; font-weight: 600; }
-  .settled-list li { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
-  .settled-list li span { flex: 1; }
-  .settled-list .icon { padding: 2px 8px; font-size: 0.9rem; }
 
   /* Spending by category: one bar per category, value and % written on each row */
   .cat-chart { display: grid; gap: 4px; }
@@ -576,13 +576,9 @@
 
     <div class="card settle" id="settleCard" hidden>
       <h2>How to settle up</h2>
-      <p class="sub small" id="settleHint">When someone pays the money back, tap <strong>✓ Paid</strong>.</p>
+      <p class="sub small" id="settleHint">When someone pays the money back, tap <strong>✗ Not paid</strong> to mark it <strong>✓ Paid</strong>.</p>
       <ul id="settle"></ul>
       <p id="allSettled" class="all-settled" hidden>🎉 Everyone is settled up.</p>
-      <div id="settledBlock" hidden>
-        <h3 class="mini-h">Already paid back</h3>
-        <ul id="settledList" class="settled-list"></ul>
-      </div>
     </div>
 
     <div class="card" id="chartCard" hidden>
@@ -1097,17 +1093,34 @@
     const plan = settlePlan(t, c);
     const list = el("settle");
     list.innerHTML = "";
-    plan.forEach(p => {
+    // One row per payment back: who → whom, amount, and a red ✗ / green ✓ status button.
+    const row = (fromId, toId, amt, paid, when) => {
       const li = document.createElement("li");
+      li.className = paid ? "is-paid" : "is-unpaid";
       li.innerHTML = `
         <div class="s-line"><strong></strong> <span class="arrow">pays →</span> <strong></strong> <span class="amt"></span></div>
-        <button type="button" class="paid-btn">✓ Paid</button>`;
+        <button type="button" class="status-btn"></button>`;
       const [from, to] = li.querySelectorAll("strong");
-      from.textContent = nameOf(t, p.from);
-      to.textContent = nameOf(t, p.to);
-      li.querySelector(".amt").textContent = fmt(p.amt);
-      li.querySelector(".paid-btn").addEventListener("click", () => {
-        withUndo(`Marked: ${nameOf(t, p.from)} paid ${nameOf(t, p.to)} ${fmt(p.amt)}.`, () => {
+      from.textContent = nameOf(t, fromId);
+      to.textContent = nameOf(t, toId);
+      li.querySelector(".amt").textContent = fmt(amt);
+      if (paid) {
+        const w = document.createElement("span");
+        w.className = "s-when";
+        w.textContent = "paid on " + fmtDate(when);
+        li.querySelector(".s-line").appendChild(w);
+      }
+      const btn = li.querySelector(".status-btn");
+      btn.className = "status-btn " + (paid ? "paid" : "unpaid");
+      btn.textContent = paid ? "✓ Paid" : "✗ Not paid";
+      btn.title = paid ? "Paid. Tap to mark as not paid" : "Not paid yet. Tap when it's paid";
+      return { li, btn };
+    };
+
+    plan.forEach(p => {
+      const { li, btn } = row(p.from, p.to, p.amt, false);
+      btn.addEventListener("click", () => {
+        withUndo(`Marked as paid: ${nameOf(t, p.from)} → ${nameOf(t, p.to)} ${fmt(p.amt)}.`, () => {
           t.settlements = t.settlements || [];
           t.settlements.push({ id: uid(), from: p.from, to: p.to, amt: p.amt, time: Date.now() });
         });
@@ -1116,23 +1129,18 @@
     });
 
     const settled = t.settlements || [];
-    const sl = el("settledList");
-    sl.innerHTML = "";
     [...settled].reverse().forEach(s => {
-      const li = document.createElement("li");
-      li.innerHTML = `<span></span><button class="icon" type="button" title="Remove" aria-label="Remove">✕</button>`;
-      li.querySelector("span").textContent = `✓ ${nameOf(t, s.from)} paid ${nameOf(t, s.to)} ${fmt(s.amt)} · ${fmtDate(s.time)}`;
-      li.querySelector("button").addEventListener("click", () => {
-        withUndo("Removed from paid back.", () => {
+      const { li, btn } = row(s.from, s.to, s.amt, true, s.time);
+      btn.addEventListener("click", () => {
+        withUndo(`Marked as not paid: ${nameOf(t, s.from)} → ${nameOf(t, s.to)} ${fmt(s.amt)}.`, () => {
           t.settlements = t.settlements.filter(x => x.id !== s.id);
         });
       });
-      sl.appendChild(li);
+      list.appendChild(li);
     });
 
     el("settleHint").hidden = plan.length === 0;
     el("allSettled").hidden = !(plan.length === 0 && c.total > 0);
-    el("settledBlock").hidden = settled.length === 0;
     el("settleCard").hidden = c.total === 0 && settled.length === 0;
   }
 
@@ -1601,7 +1609,7 @@
      The app compares its own version with version.json on the website. When they differ,
      it shows the "Update available" bar; "Update now" reloads into the new version.
      Keep APP_VERSION the same as version.json and CACHE in sw.js. */
-  const APP_VERSION = "koto-pai-v8";
+  const APP_VERSION = "koto-pai-v9";
   const isOnline = () => location.protocol.startsWith("http");
 
   // Offer the Android app to Android phones using the website in a browser (not to the installed app).
