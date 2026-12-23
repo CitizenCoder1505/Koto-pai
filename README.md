@@ -2,7 +2,7 @@
 
 A small web app for splitting tour expenses with friends.
 
-Live app: https://celebrated-bienenstitch-8a5af9.netlify.app/
+Live app: https://koto-pai.netlify.app/
 
 - Create a trip, add members, and add each payment as you go.
 - See each person's balance (gets back / owes) and who should pay whom.
