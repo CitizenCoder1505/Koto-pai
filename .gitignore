@@ -1,1 +1,9 @@
 .claude/
+# Android package files: the signing key must never be published
+*.zip
+*.keystore
+*.jks
+*.aab
+signing-key-info.txt
+Koto Pai.apk
+*.stackdump

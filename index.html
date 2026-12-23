@@ -465,6 +465,7 @@
       <div class="actions">
         <button type="button" id="homeNewTrip">+ Start a new trip</button>
         <a class="btn ghost" href="#/trips">View my trips</a>
+        <a class="btn ghost" id="androidDl" href="koto-pai.apk" download="Koto Pai.apk" hidden>📱 Get the Android app</a>
       </div>
     </div>
 
@@ -497,6 +498,7 @@
     <div class="app-version">
       Koto Pai <span id="versionLabel"></span> ·
       <button type="button" class="link-btn" id="checkUpdateBtn">Check for updates</button>
+      <span id="apkLinkWrap"> · <a href="koto-pai.apk" download="Koto Pai.apk">Android app (APK)</a></span>
     </div>
   </section>
 
@@ -1582,8 +1584,13 @@
      The app compares its own version with version.json on the website. When they differ,
      it shows the "Update available" bar; "Update now" reloads into the new version.
      Keep APP_VERSION the same as version.json and CACHE in sw.js. */
-  const APP_VERSION = "koto-pai-v6";
+  const APP_VERSION = "koto-pai-v7";
   const isOnline = () => location.protocol.startsWith("http");
+
+  // Offer the Android app to Android phones using the website in a browser (not to the installed app).
+  const inInstalledApp = matchMedia("(display-mode: standalone)").matches || document.referrer.startsWith("android-app://");
+  el("androidDl").hidden = !(isOnline() && /Android/i.test(navigator.userAgent) && !inInstalledApp);
+  el("apkLinkWrap").hidden = !isOnline() || inInstalledApp;
   el("versionLabel").textContent = APP_VERSION.replace("koto-pai-", "");
 
   let updateDismissed = false;

@@ -2,7 +2,7 @@
 // Whenever any file changes, bump the version in THREE places to the same value:
 //   sw.js (CACHE), version.json, and APP_VERSION in index.html.
 // Open apps then show an "Update available" bar.
-const CACHE = "koto-pai-v6";
+const CACHE = "koto-pai-v7";
 const FILES = [
   "./",
   "./index.html",
@@ -28,6 +28,8 @@ self.addEventListener("activate", e => {
 // Network first (so updates show up when online), cached copy when offline.
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
+  // Leave the Android app download alone (too big to keep in the offline copy).
+  if (new URL(e.request.url).pathname.endsWith(".apk")) return;
   // Always ask the server for the latest version number; never answer it from the offline copy.
   if (new URL(e.request.url).pathname.endsWith("/version.json")) return;
   e.respondWith(
